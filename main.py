@@ -4,24 +4,23 @@ from pathlib import Path
 from datetime import date
 
 # =========================================================
-# 기본 설정
+# 페이지 설정
 # =========================================================
 
 st.set_page_config(
-    page_title="서울 날씨 연도 비교",
+    page_title="서울 기온 연도 비교",
     page_icon="🌡️",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
 
 # =========================================================
-# 디자인
+# CSS
 # =========================================================
 
 st.markdown("""
 <style>
-    .main {
-        background-color: #f7f9fc;
+    .stApp {
+        background: #f7f9fc;
     }
 
     .block-container {
@@ -30,69 +29,57 @@ st.markdown("""
         padding-bottom: 3rem;
     }
 
-    .title {
+    .main-title {
         font-size: 2.5rem;
         font-weight: 800;
         color: #172033;
         margin-bottom: 0.2rem;
     }
 
-    .subtitle {
-        font-size: 1.05rem;
+    .sub-title {
         color: #667085;
+        font-size: 1.05rem;
         margin-bottom: 2rem;
     }
 
-    .result-card {
-        background: linear-gradient(135deg, #ffffff, #f2f7ff);
-        border-radius: 20px;
-        padding: 28px;
-        border: 1px solid #e5eaf2;
-        box-shadow: 0 8px 25px rgba(30, 60, 100, 0.08);
-        margin-bottom: 20px;
+    .winner-card {
+        background: linear-gradient(135deg, #ffffff 0%, #eef5ff 100%);
+        border: 1px solid #dce6f5;
+        border-radius: 22px;
+        padding: 30px;
+        margin: 20px 0;
+        box-shadow: 0 8px 30px rgba(30, 60, 100, 0.08);
     }
 
-    .result-label {
+    .winner-label {
         color: #667085;
-        font-size: 0.95rem;
-        margin-bottom: 5px;
+        font-size: 1rem;
+        margin-bottom: 8px;
     }
 
-    .result-year {
-        font-size: 3.5rem;
-        font-weight: 900;
+    .winner-year {
         color: #2563eb;
+        font-size: 3.8rem;
+        font-weight: 900;
         line-height: 1.1;
     }
 
-    .result-temp {
+    .winner-temp {
+        color: #172033;
         font-size: 2rem;
         font-weight: 800;
-        color: #172033;
     }
 
-    .info-card {
-        background: white;
-        border-radius: 16px;
-        padding: 20px;
-        border: 1px solid #e5eaf2;
-        margin-bottom: 15px;
-    }
-
-    .small-text {
+    .description {
         color: #667085;
-        font-size: 0.9rem;
-    }
-
-    h2, h3 {
-        color: #172033;
+        line-height: 1.7;
     }
 
     [data-testid="stMetric"] {
-        background-color: white;
-        padding: 18px;
-        border-radius: 15px;
+        background: white;
         border: 1px solid #e5eaf2;
+        border-radius: 16px;
+        padding: 18px;
         box-shadow: 0 3px 12px rgba(30, 60, 100, 0.05);
     }
 </style>
@@ -100,80 +87,119 @@ st.markdown("""
 
 
 # =========================================================
-# 데이터 불러오기
+# GitHub CSV 주소
 # =========================================================
-
-# GitHub에 올린 파일의 RAW 주소를 넣어주세요.
+#
+# 아래 주소를 본인의 GitHub Raw 주소로 바꾸세요.
+#
 # 예:
-# https://raw.githubusercontent.com/사용자이름/저장소이름/main/seoul(1).csv
+# https://raw.githubusercontent.com/USERNAME/REPOSITORY/main/seoul%281%29.csv
+#
+# 파일명에 괄호가 있기 때문에 GitHub Raw URL에서는
+# ( 를 %28
+# ) 를 %29
+# 로 적는 것이 안전합니다.
+#
 
 GITHUB_CSV_URL = ""
 
 LOCAL_FILE = Path("seoul(1).csv")
 
 
+# =========================================================
+# 데이터 불러오기
+# =========================================================
+
 @st.cache_data
 def load_data():
 
-    # 1순위: GitHub
+    # -----------------------------------------
+    # 1. GitHub에서 불러오기
+    # -----------------------------------------
+
     if GITHUB_CSV_URL.strip():
 
         try:
-            data = pd.read_csv(GITHUB_CSV_URL)
+            df = pd.read_csv(
+                GITHUB_CSV_URL,
+                encoding="utf-8"
+            )
 
-            return data, "GitHub"
+            return df, "GitHub"
 
         except Exception:
             pass
 
-    # 2순위: Streamlit Cloud에 같이 올린 CSV
+    # -----------------------------------------
+    # 2. Streamlit 프로젝트 폴더에서 불러오기
+    # -----------------------------------------
+
     if LOCAL_FILE.exists():
 
-        data = pd.read_csv(LOCAL_FILE)
+        try:
+            df = pd.read_csv(
+                LOCAL_FILE,
+                encoding="utf-8"
+            )
 
-        return data, "Streamlit Cloud"
+            return df, "seoul(1).csv"
+
+        except UnicodeDecodeError:
+
+            df = pd.read_csv(
+                LOCAL_FILE,
+                encoding="cp949"
+            )
+
+            return df, "seoul(1).csv"
+
 
     return None, None
 
 
-df, data_source = load_data()
+df, source = load_data()
 
 
 # =========================================================
-# 데이터가 없을 경우
+# 데이터가 없는 경우
 # =========================================================
 
 if df is None:
 
-    st.error("CSV 데이터를 찾을 수 없습니다.")
+    st.error("❌ seoul(1).csv 파일을 찾을 수 없습니다.")
 
     st.markdown("""
-    ### CSV 파일을 연결해주세요.
+    ### 해결 방법
 
-    방법은 두 가지입니다.
+    GitHub 저장소에 다음처럼 파일을 올려주세요.
 
-    **방법 1 — GitHub 사용**
-
-    `app.py`의 아래 부분에 GitHub Raw 주소를 입력하세요.
-
-    ```python
-    GITHUB_CSV_URL = "https://raw.githubusercontent.com/사용자이름/저장소/main/seoul(1).csv"
+    ```
+    프로젝트/
+    ├── main.py
+    └── seoul(1).csv
     ```
 
-    **방법 2 — CSV 직접 업로드**
-
-    `app.py`와 `seoul(1).csv`를 같은 폴더에 넣고 GitHub에 함께 업로드하세요.
+    또는 `main.py`의 `GITHUB_CSV_URL`에
+    GitHub Raw 주소를 입력해주세요.
     """)
 
     st.stop()
 
 
 # =========================================================
-# 데이터 전처리
+# 컬럼명 정리
 # =========================================================
 
-# 컬럼명 공백 제거
-df.columns = df.columns.astype(str).str.strip()
+df.columns = (
+    df.columns
+    .astype(str)
+    .str.strip()
+)
+
+
+# =========================================================
+# 필요한 컬럼 확인
+# =========================================================
 
 required_columns = [
     "날짜",
@@ -182,49 +208,57 @@ required_columns = [
     "최고기온"
 ]
 
-missing_columns = [
-    col for col in required_columns
-    if col not in df.columns
+missing = [
+    column
+    for column in required_columns
+    if column not in df.columns
 ]
 
-if missing_columns:
+if missing:
 
     st.error(
-        f"필수 컬럼이 없습니다: {', '.join(missing_columns)}"
+        "❌ 필요한 컬럼이 없습니다: "
+        + ", ".join(missing)
     )
 
-    st.write("현재 컬럼:", list(df.columns))
+    st.write("현재 CSV 컬럼:")
+    st.write(list(df.columns))
 
     st.stop()
 
 
-# 날짜 처리
+# =========================================================
+# 데이터 전처리
+# =========================================================
+
 df["날짜"] = pd.to_datetime(
-    df["날짜"].astype(str).str.strip(),
+    df["날짜"],
     errors="coerce"
 )
 
-# 숫자형 변환
-for col in ["평균기온", "최저기온", "최고기온"]:
-    df[col] = pd.to_numeric(
-        df[col],
+for column in [
+    "평균기온",
+    "최저기온",
+    "최고기온"
+]:
+
+    df[column] = pd.to_numeric(
+        df[column],
         errors="coerce"
     )
 
-# 날짜가 없는 행 제거
-df = df.dropna(subset=["날짜"])
 
-# 연도
+df = df.dropna(
+    subset=["날짜"]
+)
+
 df["연도"] = df["날짜"].dt.year
-
-# 월
 df["월"] = df["날짜"].dt.month
-
-# 일
 df["일"] = df["날짜"].dt.day
 
-# 월-일
-df["월일"] = df["날짜"].dt.strftime("%m-%d")
+df["월일"] = df["날짜"].dt.strftime(
+    "%m-%d"
+)
 
 
 # =========================================================
@@ -232,13 +266,13 @@ df["월일"] = df["날짜"].dt.strftime("%m-%d")
 # =========================================================
 
 st.markdown(
-    '<div class="title">🌡️ 서울, 어느 해가 가장 더웠을까?</div>',
+    '<div class="main-title">🌡️ 서울, 어느 해가 가장 더웠을까?</div>',
     unsafe_allow_html=True
 )
 
 st.markdown(
-    '<div class="subtitle">'
-    '원하는 날짜 범위를 선택하면 같은 기간의 기온을 여러 해에 걸쳐 비교합니다.'
+    '<div class="sub-title">'
+    '원하는 날짜 범위를 선택하면 여러 해의 같은 기간을 비교합니다.'
     '</div>',
     unsafe_allow_html=True
 )
@@ -248,10 +282,11 @@ st.markdown(
 # 사이드바
 # =========================================================
 
-st.sidebar.header("📅 비교 기간")
+st.sidebar.header("📅 비교할 기간")
 
 st.sidebar.write(
-    "같은 월·일 구간을 여러 해에 걸쳐 비교합니다."
+    "예를 들어 7월 1일 ~ 7월 31일을 선택하면 "
+    "모든 연도의 7월을 비교합니다."
 )
 
 start_date = st.sidebar.date_input(
@@ -265,15 +300,21 @@ end_date = st.sidebar.date_input(
 )
 
 
+# =========================================================
+# 날짜 오류 확인
+# =========================================================
+
 if start_date > end_date:
 
-    st.error("시작 날짜가 종료 날짜보다 늦을 수 없습니다.")
+    st.error(
+        "❌ 시작 날짜가 종료 날짜보다 늦습니다."
+    )
 
     st.stop()
 
 
 # =========================================================
-# 선택 날짜를 월-일로 변환
+# 월-일 변환
 # =========================================================
 
 start_md = start_date.strftime("%m-%d")
@@ -281,29 +322,44 @@ end_md = end_date.strftime("%m-%d")
 
 
 # =========================================================
-# 기간 데이터 추출
+# 기간 필터 함수
 # =========================================================
 
-# 같은 월/일 범위를 비교하기 위한 함수
-def is_between_month_day(month_day, start_md, end_md):
+def check_date_range(
+    month_day,
+    start_md,
+    end_md
+):
 
-    # 일반적인 범위
+    # 일반적인 기간
+    # 예: 07-01 ~ 07-31
+
     if start_md <= end_md:
+
         return (
             month_day >= start_md
-            and month_day <= end_md
+            and
+            month_day <= end_md
         )
 
-    # 연말 → 연초처럼 범위가 넘어가는 경우
+    # 연말 → 연초
+    # 예: 12-20 ~ 01-10
+
     return (
         month_day >= start_md
-        or month_day <= end_md
+        or
+        month_day <= end_md
     )
 
 
+# =========================================================
+# 선택 기간 데이터
+# =========================================================
+
 period_df = df[
     df["월일"].apply(
-        lambda x: is_between_month_day(
+        lambda x:
+        check_date_range(
             x,
             start_md,
             end_md
@@ -313,7 +369,34 @@ period_df = df[
 
 
 # =========================================================
-# 연도별 분석
+# 기간 자체가 없는 경우
+# =========================================================
+
+if period_df.empty:
+
+    st.warning(
+        "⚠️ 선택한 날짜 범위에 해당하는 데이터가 없습니다."
+    )
+
+    st.stop()
+
+
+# =========================================================
+# 예상 날짜 수
+# =========================================================
+
+expected_days = (
+    end_date - start_date
+).days + 1
+
+minimum_days = max(
+    1,
+    int(expected_days * 0.5)
+)
+
+
+# =========================================================
+# 연도별 계산
 # =========================================================
 
 yearly = (
@@ -329,16 +412,10 @@ yearly = (
     .reset_index()
 )
 
-# 너무 적은 데이터만 존재하는 연도는 제외
-# 선택 기간의 절반 이상 관측된 연도만 비교
-expected_days = (
-    end_date - start_date
-).days + 1
 
-minimum_days = max(
-    1,
-    int(expected_days * 0.5)
-)
+# =========================================================
+# 데이터가 절반 이상 있는 연도만 사용
+# =========================================================
 
 yearly = yearly[
     yearly["관측일수"] >= minimum_days
@@ -348,65 +425,73 @@ yearly = yearly[
 if yearly.empty:
 
     st.warning(
-        "선택한 기간에 비교할 수 있는 충분한 데이터가 없습니다."
+        "⚠️ 비교할 수 있는 연도가 없습니다."
     )
 
     st.stop()
 
 
 # =========================================================
-# 가장 더웠던 해
+# 가장 더웠던 해 계산
 # =========================================================
 
-# 기본 기준:
-# 해당 기간의 평균 최고기온
-hottest = yearly.loc[
+winner = yearly.loc[
     yearly["평균최고기온"].idxmax()
 ]
 
-hottest_year = int(hottest["연도"])
-
-hottest_temp = float(
-    hottest["평균최고기온"]
+winner_year = int(
+    winner["연도"]
 )
 
-period_highest = float(
-    hottest["기간중최고기온"]
+winner_temp = float(
+    winner["평균최고기온"]
+)
+
+winner_max_temp = float(
+    winner["기간중최고기온"]
 )
 
 
 # =========================================================
-# 결과 카드
+# 결과
 # =========================================================
 
 st.markdown(
-    '<div class="result-card">',
+    '<div class="winner-card">',
     unsafe_allow_html=True
 )
 
 st.markdown(
-    '<div class="result-label">🔥 선택한 기간에 가장 더웠던 해</div>',
+    '<div class="winner-label">'
+    '🔥 선택한 기간에 가장 더웠던 해'
+    '</div>',
     unsafe_allow_html=True
 )
 
-col1, col2 = st.columns([1, 1])
+col1, col2 = st.columns(2)
 
 with col1:
 
     st.markdown(
-        f'<div class="result-year">{hottest_year}년</div>',
+        f'<div class="winner-year">'
+        f'{winner_year}년'
+        f'</div>',
         unsafe_allow_html=True
     )
 
 with col2:
 
     st.markdown(
-        '<div class="result-label">기간 평균 최고기온</div>',
+        '<div class="winner-label">'
+        '기간 평균 최고기온'
+        '</div>',
         unsafe_allow_html=True
     )
 
     st.markdown(
-        f'<div class="result-temp">{hottest_temp:.1f} °C</div>',
+        f'<div class="winner-temp">'
+        f'{winner_temp:.1f} °C'
+        f'</div>',
         unsafe_allow_html=True
     )
 
@@ -417,137 +502,84 @@ st.markdown(
 
 
 # =========================================================
-# 요약 지표
+# 주요 수치
 # =========================================================
 
-c1, c2, c3, c4 = st.columns(4)
+col1, col2, col3, col4 = st.columns(4)
 
-with c1:
+with col1:
 
     st.metric(
         "🥇 가장 더운 해",
-        f"{hottest_year}년"
+        f"{winner_year}년"
     )
 
-with c2:
+with col2:
 
     st.metric(
         "🌡️ 평균 최고기온",
-        f"{hottest_temp:.1f} °C"
+        f"{winner_temp:.1f} °C"
     )
 
-with c3:
+with col3:
 
     st.metric(
-        "🔥 해당 해 최고기온",
-        f"{period_highest:.1f} °C"
+        "🔥 기간 중 최고기온",
+        f"{winner_max_temp:.1f} °C"
     )
 
-with c4:
+with col4:
 
     st.metric(
-        "📊 비교한 연도",
+        "📊 비교 연도",
         f"{len(yearly):,}개"
     )
 
 
 # =========================================================
-# 선택 기간 표시
+# 선택 기간
 # =========================================================
 
-st.markdown("### 📅 분석 기간")
+st.markdown("### 📅 선택한 비교 기간")
 
 st.info(
-    f"매년 **{start_md} ~ {end_md}** 기간을 비교했습니다. "
-    f"총 {expected_days}일 기준으로 분석했으며, "
-    f"{minimum_days}일 이상 관측된 연도만 비교했습니다."
+    f"매년 **{start_md} ~ {end_md}**를 비교했습니다."
 )
 
 
 # =========================================================
-# 연도별 순위
+# 연도별 그래프
 # =========================================================
 
-st.markdown("### 🏆 연도별 더위 순위")
+st.markdown(
+    "### 📊 연도별 평균 최고기온"
+)
 
-ranking = (
+st.caption(
+    "막대가 높을수록 해당 기간의 평균 최고기온이 높습니다."
+)
+
+
+chart_df = (
     yearly
-    .sort_values(
-        "평균최고기온",
-        ascending=False
-    )
-    .reset_index(drop=True)
-)
-
-ranking.index = ranking.index + 1
-
-ranking_display = ranking[
-    [
-        "연도",
-        "평균최고기온",
-        "기간중최고기온",
-        "평균기온",
-        "평균최저기온",
-        "관측일수"
-    ]
-].copy()
-
-ranking_display.columns = [
-    "연도",
-    "평균 최고기온 (°C)",
-    "기간 중 최고기온 (°C)",
-    "평균기온 (°C)",
-    "평균 최저기온 (°C)",
-    "관측일수"
-]
-
-ranking_display["연도"] = (
-    ranking_display["연도"]
-    .astype(int)
-)
-
-for col in [
-    "평균 최고기온 (°C)",
-    "기간 중 최고기온 (°C)",
-    "평균기온 (°C)",
-    "평균 최저기온 (°C)"
-]:
-
-    ranking_display[col] = ranking_display[col].round(1)
-
-
-st.dataframe(
-    ranking_display,
-    use_container_width=True,
-    height=450
-)
-
-
-# =========================================================
-# 시각화
-# =========================================================
-
-st.markdown("### 📈 연도별 평균 최고기온")
-
-chart_data = (
-    yearly
-    .set_index("연도")[
-        ["평균최고기온"]
-    ]
-    .sort_index()
+    .sort_values("연도")
+    .set_index("연도")
+    [["평균최고기온"]]
 )
 
 st.bar_chart(
-    chart_data,
+    chart_df,
     use_container_width=True
 )
 
 
 # =========================================================
-# 상위 10개 연도
+# TOP 10
 # =========================================================
 
-st.markdown("### 🔥 가장 더웠던 TOP 10")
+st.markdown(
+    "### 🔥 가장 더웠던 연도 TOP 10"
+)
 
 top10 = (
     yearly
@@ -561,9 +593,8 @@ top10 = (
 
 top10_chart = (
     top10
-    .set_index("연도")[
-        ["평균최고기온"]
-    ]
+    .set_index("연도")
+    [["평균최고기온"]]
 )
 
 st.bar_chart(
@@ -573,50 +604,114 @@ st.bar_chart(
 
 
 # =========================================================
-# 분석 기준 설명
+# 순위표
 # =========================================================
 
-with st.expander("ℹ️ 이 분석은 어떻게 계산했나요?"):
+st.markdown(
+    "### 🏆 전체 연도 순위"
+)
 
-    st.markdown("""
-    **'가장 더웠던 해'의 기준은 해당 기간의 평균 최고기온입니다.**
+ranking = (
+    yearly
+    .sort_values(
+        "평균최고기온",
+        ascending=False
+    )
+    .reset_index(drop=True)
+)
 
-    예를 들어 `7월 1일 ~ 7월 31일`을 선택하면,
+ranking.index = ranking.index + 1
 
-    - 1990년 7월 1일~31일
-    - 1991년 7월 1일~31일
-    - 1992년 7월 1일~31일
-    - ...
-    - 2025년 7월 1일~31일
+ranking = ranking[
+    [
+        "연도",
+        "평균최고기온",
+        "기간중최고기온",
+        "평균기온",
+        "평균최저기온",
+        "관측일수"
+    ]
+].copy()
 
-    을 각각 계산합니다.
+ranking.columns = [
+    "연도",
+    "평균 최고기온 (°C)",
+    "기간 중 최고기온 (°C)",
+    "평균기온 (°C)",
+    "평균 최저기온 (°C)",
+    "관측일수"
+]
 
-    그리고 각 연도의 **일별 최고기온 평균**을 비교해서
-    가장 높은 연도를 '가장 더웠던 해'로 선정합니다.
+for column in [
+    "평균 최고기온 (°C)",
+    "기간 중 최고기온 (°C)",
+    "평균기온 (°C)",
+    "평균 최저기온 (°C)"
+]:
 
-    데이터가 일부 없는 연도의 경우 공정한 비교를 위해
-    선택 기간의 절반 이상 데이터가 존재하는 연도만 사용합니다.
-    """)
+    ranking[column] = ranking[column].round(1)
+
+
+st.dataframe(
+    ranking,
+    use_container_width=True,
+    height=450
+)
+
+
+# =========================================================
+# 분석 방법
+# =========================================================
+
+with st.expander(
+    "ℹ️ 어떻게 '가장 더운 해'를 정하나요?"
+):
+
+    st.write(
+        "선택한 날짜 범위의 **일별 최고기온 평균**을 "
+        "연도별로 계산합니다."
+    )
+
+    st.write(
+        "그 값이 가장 높은 연도를 "
+        "'가장 더웠던 해'로 선정합니다."
+    )
+
+    st.write(
+        f"예를 들어 {start_md} ~ {end_md}를 선택하면 "
+        "각 연도의 같은 날짜 범위를 비교합니다."
+    )
+
+    st.write(
+        "데이터가 너무 적은 연도는 공정한 비교를 위해 "
+        "자동으로 제외합니다."
+    )
 
 
 # =========================================================
 # 데이터 정보
 # =========================================================
 
-with st.expander("📊 데이터 정보"):
+with st.expander(
+    "📁 데이터 정보"
+):
 
-    min_date = df["날짜"].min().strftime("%Y-%m-%d")
-    max_date = df["날짜"].max().strftime("%Y-%m-%d")
+    min_date = df["날짜"].min().strftime(
+        "%Y-%m-%d"
+    )
 
-    st.write(
-        f"데이터 출처: **{data_source}**"
+    max_date = df["날짜"].max().strftime(
+        "%Y-%m-%d"
     )
 
     st.write(
-        f"전체 데이터 기간: **{min_date} ~ {max_date}**"
+        f"데이터 출처: **{source}**"
     )
 
     st.write(
-        f"전체 데이터 수: **{len(df):,}건**"
+        f"전체 기간: **{min_date} ~ {max_date}**"
     )
-:::
+
+    st.write(
+        f"전체 데이터: **{len(df):,}건**"
+    )
