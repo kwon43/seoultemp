@@ -3,192 +3,422 @@ import pandas as pd
 from pathlib import Path
 from datetime import date
 
-# =========================================================
-# 페이지 설정
-# =========================================================
+
+# ============================================================
+# 1. 페이지 설정
+# ============================================================
 
 st.set_page_config(
-    page_title="서울 기온 연도 비교",
-    page_icon="🌡️",
-    layout="wide"
+    page_title="서울 더위 탐험대 ☀️",
+    page_icon="☀️",
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# =========================================================
-# CSS
-# =========================================================
 
-st.markdown("""
-<style>
+# ============================================================
+# 2. CSS 디자인
+# ============================================================
+
+st.markdown(
+    """
+    <style>
+
+    /* --------------------------------------------------------
+       전체 화면
+    -------------------------------------------------------- */
+
     .stApp {
-        background: #f7f9fc;
+        background:
+            radial-gradient(
+                circle at 10% 10%,
+                rgba(255, 205, 80, 0.20),
+                transparent 25%
+            ),
+            radial-gradient(
+                circle at 90% 15%,
+                rgba(255, 100, 80, 0.15),
+                transparent 25%
+            ),
+            linear-gradient(
+                180deg,
+                #fffaf0 0%,
+                #f8faff 50%,
+                #eef5ff 100%
+            );
     }
 
     .block-container {
         max-width: 1200px;
         padding-top: 2rem;
-        padding-bottom: 3rem;
+        padding-bottom: 4rem;
     }
 
-    .main-title {
-        font-size: 2.5rem;
-        font-weight: 800;
+
+    /* --------------------------------------------------------
+       메인 타이틀
+    -------------------------------------------------------- */
+
+    .hero {
+        text-align: center;
+        padding: 25px 10px 20px 10px;
+    }
+
+    .hero-emoji {
+        font-size: 4rem;
+        margin-bottom: 5px;
+    }
+
+    .hero-title {
+        font-size: 3.2rem;
+        font-weight: 900;
         color: #172033;
-        margin-bottom: 0.2rem;
+        letter-spacing: -2px;
+        line-height: 1.2;
     }
 
-    .sub-title {
-        color: #667085;
-        font-size: 1.05rem;
-        margin-bottom: 2rem;
+    .hero-title .orange {
+        color: #ff6336;
     }
+
+    .hero-subtitle {
+        font-size: 1.1rem;
+        color: #667085;
+        margin-top: 12px;
+        line-height: 1.6;
+    }
+
+
+    /* --------------------------------------------------------
+       결과 카드
+    -------------------------------------------------------- */
 
     .winner-card {
-        background: linear-gradient(135deg, #ffffff 0%, #eef5ff 100%);
-        border: 1px solid #dce6f5;
-        border-radius: 22px;
-        padding: 30px;
-        margin: 20px 0;
-        box-shadow: 0 8px 30px rgba(30, 60, 100, 0.08);
+        position: relative;
+
+        background:
+            radial-gradient(
+                circle at 20% 15%,
+                rgba(255,255,255,0.90),
+                transparent 22%
+            ),
+            linear-gradient(
+                135deg,
+                #fff4bf 0%,
+                #ffd59b 45%,
+                #ffb0a0 100%
+            );
+
+        border-radius: 30px;
+
+        padding: 40px 25px;
+
+        margin: 25px 0;
+
+        text-align: center;
+
+        border: 2px solid rgba(255,255,255,0.85);
+
+        box-shadow:
+            0 18px 50px rgba(255, 110, 60, 0.20),
+            inset 0 1px 0 rgba(255,255,255,0.8);
     }
 
     .winner-label {
-        color: #667085;
-        font-size: 1rem;
-        margin-bottom: 8px;
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: #7a4a0a;
     }
 
     .winner-year {
-        color: #2563eb;
-        font-size: 3.8rem;
-        font-weight: 900;
-        line-height: 1.1;
+        font-size: 5.5rem;
+        font-weight: 1000;
+        color: #d94801;
+        line-height: 1.05;
+        letter-spacing: -4px;
+        margin-top: 5px;
     }
 
     .winner-temp {
-        color: #172033;
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: #542300;
+        margin-top: 10px;
+    }
+
+    .winner-message {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #703400;
+        margin-top: 15px;
+    }
+
+
+    /* --------------------------------------------------------
+       통계 카드
+    -------------------------------------------------------- */
+
+    .stat-card {
+        background: rgba(255,255,255,0.90);
+
+        border-radius: 20px;
+
+        padding: 22px;
+
+        border: 1px solid #e5eaf2;
+
+        box-shadow:
+            0 7px 22px rgba(30,60,100,0.06);
+
+        text-align: center;
+
+        min-height: 150px;
+    }
+
+    .stat-icon {
         font-size: 2rem;
+    }
+
+    .stat-label {
+        color: #667085;
+        font-size: 0.9rem;
+        margin-top: 8px;
+    }
+
+    .stat-value {
+        color: #172033;
+        font-size: 1.8rem;
+        font-weight: 900;
+        margin-top: 5px;
+    }
+
+
+    /* --------------------------------------------------------
+       TOP 카드
+    -------------------------------------------------------- */
+
+    .rank-card {
+        background: white;
+
+        border-radius: 18px;
+
+        padding: 18px 22px;
+
+        margin-bottom: 12px;
+
+        border: 1px solid #e6eaf0;
+
+        box-shadow:
+            0 5px 18px rgba(30,60,100,0.05);
+    }
+
+    .rank-left {
+        font-size: 1.25rem;
         font-weight: 800;
     }
 
-    .description {
-        color: #667085;
-        line-height: 1.7;
+    .rank-number {
+        font-size: 2rem;
+        margin-right: 10px;
     }
+
+    .rank-temp {
+        font-size: 1.25rem;
+        font-weight: 900;
+        color: #ef5b25;
+    }
+
+
+    /* --------------------------------------------------------
+       설명 카드
+    -------------------------------------------------------- */
+
+    .explanation {
+        background: rgba(255,255,255,0.85);
+
+        border-radius: 20px;
+
+        padding: 25px;
+
+        border: 1px solid #e5eaf2;
+
+        line-height: 1.8;
+    }
+
+
+    /* --------------------------------------------------------
+       Streamlit metric
+    -------------------------------------------------------- */
 
     [data-testid="stMetric"] {
         background: white;
+
         border: 1px solid #e5eaf2;
+
         border-radius: 16px;
+
         padding: 18px;
-        box-shadow: 0 3px 12px rgba(30, 60, 100, 0.05);
+
+        box-shadow:
+            0 4px 15px rgba(30,60,100,0.05);
     }
-</style>
-""", unsafe_allow_html=True)
 
 
-# =========================================================
-# GitHub CSV 주소
-# =========================================================
+    /* --------------------------------------------------------
+       버튼
+    -------------------------------------------------------- */
+
+    .stButton > button {
+        border-radius: 14px;
+        font-weight: 800;
+    }
+
+
+    /* --------------------------------------------------------
+       모바일
+    -------------------------------------------------------- */
+
+    @media (max-width: 768px) {
+
+        .hero-title {
+            font-size: 2.1rem;
+            letter-spacing: -1px;
+        }
+
+        .hero-emoji {
+            font-size: 3rem;
+        }
+
+        .hero-subtitle {
+            font-size: 0.95rem;
+        }
+
+        .winner-card {
+            padding: 30px 15px;
+        }
+
+        .winner-year {
+            font-size: 4rem;
+        }
+
+        .winner-temp {
+            font-size: 1.7rem;
+        }
+
+        .winner-message {
+            font-size: 1rem;
+        }
+
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# ============================================================
+# 3. CSV 파일 설정
+# ============================================================
+
+# GitHub 저장소 구조가 다음과 같다고 가정합니다.
 #
-# 아래 주소를 본인의 GitHub Raw 주소로 바꾸세요.
+# seoultemp/
+# ├── main.py
+# ├── seoul.csv
+# └── requirements.txt
 #
-# 예:
-# https://raw.githubusercontent.com/USERNAME/REPOSITORY/main/seoul%281%29.csv
-#
-# 파일명에 괄호가 있기 때문에 GitHub Raw URL에서는
-# ( 를 %28
-# ) 를 %29
-# 로 적는 것이 안전합니다.
-#
+# main.py와 같은 폴더에서 seoul.csv를 찾습니다.
 
-GITHUB_CSV_URL = ""
-
-LOCAL_FILE = Path("seoul(1).csv")
+CSV_FILE = Path(__file__).parent / "seoul.csv"
 
 
-# =========================================================
-# 데이터 불러오기
-# =========================================================
+# ============================================================
+# 4. CSV 불러오기
+# ============================================================
 
 @st.cache_data
 def load_data():
 
-    # -----------------------------------------
-    # 1. GitHub에서 불러오기
-    # -----------------------------------------
+    if not CSV_FILE.exists():
+        return None
 
-    if GITHUB_CSV_URL.strip():
+    # UTF-8
+    try:
+        data = pd.read_csv(
+            CSV_FILE,
+            encoding="utf-8"
+        )
 
-        try:
-            df = pd.read_csv(
-                GITHUB_CSV_URL,
-                encoding="utf-8"
-            )
+        return data
 
-            return df, "GitHub"
+    except UnicodeDecodeError:
 
-        except Exception:
-            pass
+        pass
 
-    # -----------------------------------------
-    # 2. Streamlit 프로젝트 폴더에서 불러오기
-    # -----------------------------------------
+    # CP949
+    try:
+        data = pd.read_csv(
+            CSV_FILE,
+            encoding="cp949"
+        )
 
-    if LOCAL_FILE.exists():
+        return data
 
-        try:
-            df = pd.read_csv(
-                LOCAL_FILE,
-                encoding="utf-8"
-            )
+    except Exception:
 
-            return df, "seoul(1).csv"
-
-        except UnicodeDecodeError:
-
-            df = pd.read_csv(
-                LOCAL_FILE,
-                encoding="cp949"
-            )
-
-            return df, "seoul(1).csv"
+        return None
 
 
-    return None, None
+df = load_data()
 
 
-df, source = load_data()
-
-
-# =========================================================
-# 데이터가 없는 경우
-# =========================================================
+# ============================================================
+# 5. CSV가 없을 때
+# ============================================================
 
 if df is None:
 
-    st.error("❌ seoul(1).csv 파일을 찾을 수 없습니다.")
+    st.error(
+        "❌ seoul.csv 파일을 찾을 수 없습니다."
+    )
 
-    st.markdown("""
-    ### 해결 방법
+    st.markdown(
+        """
+        ### 📁 GitHub 파일 구조를 확인해주세요.
 
-    GitHub 저장소에 다음처럼 파일을 올려주세요.
+        저장소가 아래처럼 되어 있어야 합니다.
 
-    ```
-    프로젝트/
-    ├── main.py
-    └── seoul(1).csv
-    ```
+        ```text
+        seoultemp/
+        │
+        ├── main.py
+        ├── seoul.csv
+        └── requirements.txt
+        ```
 
-    또는 `main.py`의 `GITHUB_CSV_URL`에
-    GitHub Raw 주소를 입력해주세요.
-    """)
+        **중요!**
+
+        파일 이름은 정확하게:
+
+        `seoul.csv`
+
+        여야 합니다.
+
+        `seoul(1).csv` ❌
+
+        `seoul.csv` ⭕
+
+        """
+
+    )
 
     st.stop()
 
 
-# =========================================================
-# 컬럼명 정리
-# =========================================================
+# ============================================================
+# 6. 컬럼명 정리
+# ============================================================
 
 df.columns = (
     df.columns
@@ -197,9 +427,9 @@ df.columns = (
 )
 
 
-# =========================================================
-# 필요한 컬럼 확인
-# =========================================================
+# ============================================================
+# 7. 필수 컬럼 확인
+# ============================================================
 
 required_columns = [
     "날짜",
@@ -208,34 +438,52 @@ required_columns = [
     "최고기온"
 ]
 
-missing = [
+missing_columns = [
     column
     for column in required_columns
     if column not in df.columns
 ]
 
-if missing:
+
+if missing_columns:
 
     st.error(
-        "❌ 필요한 컬럼이 없습니다: "
-        + ", ".join(missing)
+        "❌ CSV에 필요한 컬럼이 없습니다."
     )
 
-    st.write("현재 CSV 컬럼:")
-    st.write(list(df.columns))
+    st.write(
+        "없는 컬럼:",
+        missing_columns
+    )
+
+    st.write(
+        "현재 CSV 컬럼:",
+        list(df.columns)
+    )
 
     st.stop()
 
 
-# =========================================================
-# 데이터 전처리
-# =========================================================
+# ============================================================
+# 8. 데이터 전처리
+# ============================================================
 
+# 날짜의 앞뒤 공백 / 탭 제거
+df["날짜"] = (
+    df["날짜"]
+    .astype(str)
+    .str.strip()
+)
+
+
+# 날짜 변환
 df["날짜"] = pd.to_datetime(
     df["날짜"],
     errors="coerce"
 )
 
+
+# 기온 숫자 변환
 for column in [
     "평균기온",
     "최저기온",
@@ -248,91 +496,133 @@ for column in [
     )
 
 
+# 날짜 없는 행 제거
 df = df.dropna(
     subset=["날짜"]
-)
+).copy()
 
+
+# 연도
 df["연도"] = df["날짜"].dt.year
+
+# 월
 df["월"] = df["날짜"].dt.month
+
+# 일
 df["일"] = df["날짜"].dt.day
 
+# 월-일
 df["월일"] = df["날짜"].dt.strftime(
     "%m-%d"
 )
 
 
-# =========================================================
-# 제목
-# =========================================================
+# ============================================================
+# 9. 제목
+# ============================================================
 
 st.markdown(
-    '<div class="main-title">🌡️ 서울, 어느 해가 가장 더웠을까?</div>',
+    """
+    <div class="hero">
+
+        <div class="hero-emoji">
+            ☀️ 🔥 🌡️
+        </div>
+
+        <div class="hero-title">
+            서울 <span class="orange">더위 탐험대</span>
+        </div>
+
+        <div class="hero-subtitle">
+            같은 날짜를 여러 해와 비교해서
+            <br>
+            <b>가장 뜨거웠던 해</b>를 찾아보세요! 🕵️‍♂️
+        </div>
+
+    </div>
+    """,
     unsafe_allow_html=True
 )
 
-st.markdown(
-    '<div class="sub-title">'
-    '원하는 날짜 범위를 선택하면 여러 해의 같은 기간을 비교합니다.'
-    '</div>',
-    unsafe_allow_html=True
+
+# ============================================================
+# 10. 사이드바
+# ============================================================
+
+st.sidebar.markdown(
+    "## 📅 비교 날짜를 골라주세요!"
 )
-
-
-# =========================================================
-# 사이드바
-# =========================================================
-
-st.sidebar.header("📅 비교할 기간")
 
 st.sidebar.write(
     "예를 들어 7월 1일 ~ 7월 31일을 선택하면 "
-    "모든 연도의 7월을 비교합니다."
+    "모든 연도의 같은 기간을 비교합니다."
 )
 
+st.sidebar.markdown("---")
+
+
 start_date = st.sidebar.date_input(
-    "시작 날짜",
+    "🌱 시작 날짜",
     value=date(2020, 7, 1)
 )
 
+
 end_date = st.sidebar.date_input(
-    "종료 날짜",
+    "🌻 종료 날짜",
     value=date(2020, 7, 31)
 )
 
 
-# =========================================================
-# 날짜 오류 확인
-# =========================================================
+st.sidebar.markdown("---")
+
+
+st.sidebar.success(
+    "💡 TIP\n\n"
+    "7월 전체뿐만 아니라\n"
+    "폭염이 발생했던 특정 날짜도 비교해보세요! 🔥"
+)
+
+
+# ============================================================
+# 11. 날짜 오류 확인
+# ============================================================
 
 if start_date > end_date:
 
     st.error(
-        "❌ 시작 날짜가 종료 날짜보다 늦습니다."
+        "🚨 시작 날짜가 종료 날짜보다 늦습니다!"
     )
 
     st.stop()
 
 
-# =========================================================
-# 월-일 변환
-# =========================================================
+# ============================================================
+# 12. 날짜를 MM-DD로 변환
+# ============================================================
 
-start_md = start_date.strftime("%m-%d")
-end_md = end_date.strftime("%m-%d")
+start_md = start_date.strftime(
+    "%m-%d"
+)
+
+end_md = end_date.strftime(
+    "%m-%d"
+)
 
 
-# =========================================================
-# 기간 필터 함수
-# =========================================================
+# ============================================================
+# 13. 날짜 범위 함수
+# ============================================================
 
-def check_date_range(
+def is_in_range(
     month_day,
     start_md,
     end_md
 ):
 
-    # 일반적인 기간
-    # 예: 07-01 ~ 07-31
+    # 일반적인 범위
+    #
+    # 07-01 → 07-31
+    #
 
     if start_md <= end_md:
 
@@ -343,7 +633,9 @@ def check_date_range(
         )
 
     # 연말 → 연초
-    # 예: 12-20 ~ 01-10
+    #
+    # 12-20 → 01-10
+    #
 
     return (
         month_day >= start_md
@@ -352,14 +644,14 @@ def check_date_range(
     )
 
 
-# =========================================================
-# 선택 기간 데이터
-# =========================================================
+# ============================================================
+# 14. 선택한 날짜만 추출
+# ============================================================
 
 period_df = df[
     df["월일"].apply(
         lambda x:
-        check_date_range(
+        is_in_range(
             x,
             start_md,
             end_md
@@ -368,54 +660,59 @@ period_df = df[
 ].copy()
 
 
-# =========================================================
-# 기간 자체가 없는 경우
-# =========================================================
+# ============================================================
+# 15. 데이터가 없으면
+# ============================================================
 
 if period_df.empty:
 
     st.warning(
-        "⚠️ 선택한 날짜 범위에 해당하는 데이터가 없습니다."
+        "😢 선택한 기간의 데이터를 찾지 못했습니다."
     )
 
     st.stop()
 
 
-# =========================================================
-# 예상 날짜 수
-# =========================================================
+# ============================================================
+# 16. 예상 날짜 수
+# ============================================================
 
 expected_days = (
     end_date - start_date
 ).days + 1
 
-minimum_days = max(
-    1,
-    int(expected_days * 0.5)
-)
 
-
-# =========================================================
-# 연도별 계산
-# =========================================================
+# ============================================================
+# 17. 연도별 분석
+# ============================================================
 
 yearly = (
     period_df
     .groupby("연도")
     .agg(
         평균기온=("평균기온", "mean"),
+
         평균최고기온=("최고기온", "mean"),
+
         평균최저기온=("최저기온", "mean"),
+
         기간중최고기온=("최고기온", "max"),
+
         관측일수=("최고기온", "count")
     )
     .reset_index()
 )
 
 
-# =========================================================
-# 데이터가 절반 이상 있는 연도만 사용
-# =========================================================
+# ============================================================
+# 18. 데이터가 충분한 연도만 사용
+# ============================================================
+
+minimum_days = max(
+    1,
+    int(expected_days * 0.5)
+)
+
 
 yearly = yearly[
     yearly["관측일수"] >= minimum_days
@@ -425,293 +722,180 @@ yearly = yearly[
 if yearly.empty:
 
     st.warning(
-        "⚠️ 비교할 수 있는 연도가 없습니다."
+        "😢 충분한 데이터가 있는 연도를 찾지 못했습니다."
     )
 
     st.stop()
 
 
-# =========================================================
-# 가장 더웠던 해 계산
-# =========================================================
+# ============================================================
+# 19. 가장 더운 해 찾기
+# ============================================================
 
 winner = yearly.loc[
     yearly["평균최고기온"].idxmax()
 ]
 
+
 winner_year = int(
     winner["연도"]
 )
+
 
 winner_temp = float(
     winner["평균최고기온"]
 )
 
-winner_max_temp = float(
+
+winner_max = float(
     winner["기간중최고기온"]
 )
 
 
-# =========================================================
-# 결과
-# =========================================================
+# ============================================================
+# 20. 재미있는 메시지
+# ============================================================
+
+if winner_temp >= 35:
+
+    message = (
+        "🔥🔥🔥 역대급으로 뜨거운 기간이었어요!"
+    )
+
+elif winner_temp >= 30:
+
+    message = (
+        "🥵 정말 뜨거운 기간이었네요!"
+    )
+
+elif winner_temp >= 25:
+
+    message = (
+        "☀️ 제대로 여름다운 더위였어요!"
+    )
+
+elif winner_temp >= 20:
+
+    message = (
+        "🌤️ 따뜻하고 포근한 기간이었어요!"
+    )
+
+else:
+
+    message = (
+        "🌿 생각보다 선선한 기간이었어요!"
+    )
+
+
+# ============================================================
+# 21. 풍선 효과
+# ============================================================
+
+if "celebrated" not in st.session_state:
+
+    st.session_state["celebrated"] = False
+
+
+if not st.session_state["celebrated"]:
+
+    st.balloons()
+
+    st.session_state["celebrated"] = True
+
+
+# ============================================================
+# 22. 우승자 카드
+# ============================================================
 
 st.markdown(
-    '<div class="winner-card">',
+    f"""
+    <div class="winner-card">
+
+        <div class="winner-label">
+            🏆 이 기간의 가장 뜨거운 챔피언
+        </div>
+
+        <div class="winner-year">
+            {winner_year}년
+        </div>
+
+        <div class="winner-temp">
+            🌡️ 평균 최고기온 {winner_temp:.1f}°C
+        </div>
+
+        <div class="winner-message">
+            {message}
+        </div>
+
+    </div>
+    """,
     unsafe_allow_html=True
 )
 
-st.markdown(
-    '<div class="winner-label">'
-    '🔥 선택한 기간에 가장 더웠던 해'
-    '</div>',
-    unsafe_allow_html=True
-)
 
-col1, col2 = st.columns(2)
-
-with col1:
-
-    st.markdown(
-        f'<div class="winner-year">'
-        f'{winner_year}년'
-        f'</div>',
-        unsafe_allow_html=True
-    )
-
-with col2:
-
-    st.markdown(
-        '<div class="winner-label">'
-        '기간 평균 최고기온'
-        '</div>',
-        unsafe_allow_html=True
-    )
-
-    st.markdown(
-        f'<div class="winner-temp">'
-        f'{winner_temp:.1f} °C'
-        f'</div>',
-        unsafe_allow_html=True
-    )
-
-st.markdown(
-    '</div>',
-    unsafe_allow_html=True
-)
-
-
-# =========================================================
-# 주요 수치
-# =========================================================
+# ============================================================
+# 23. 통계 카드
+# ============================================================
 
 col1, col2, col3, col4 = st.columns(4)
 
+
 with col1:
 
-    st.metric(
-        "🥇 가장 더운 해",
-        f"{winner_year}년"
+    st.markdown(
+        f"""
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                🥇
+            </div>
+
+            <div class="stat-label">
+                가장 더운 해
+            </div>
+
+            <div class="stat-value">
+                {winner_year}년
+            </div>
+
+        </div>
+        """,
+        unsafe_allow_html=True
     )
+
 
 with col2:
 
-    st.metric(
-        "🌡️ 평균 최고기온",
-        f"{winner_temp:.1f} °C"
+    st.markdown(
+        f"""
+        <div class="stat-card">
+
+            <div class="stat-icon">
+                🌡️
+            </div>
+
+            <div class="stat-label">
+                평균 최고기온
+            </div>
+
+            <div class="stat-value">
+                {winner_temp:.1f}°C
+            </div>
+
+        </div>
+        """,
+        unsafe_allow_html=True
     )
+
 
 with col3:
 
-    st.metric(
-        "🔥 기간 중 최고기온",
-        f"{winner_max_temp:.1f} °C"
-    )
+    st.markdown(
+        f"""
+        <div class="stat-card">
 
-with col4:
+            <div class="stat-icon">
+                🔥
+            </div>
 
-    st.metric(
-        "📊 비교 연도",
-        f"{len(yearly):,}개"
-    )
-
-
-# =========================================================
-# 선택 기간
-# =========================================================
-
-st.markdown("### 📅 선택한 비교 기간")
-
-st.info(
-    f"매년 **{start_md} ~ {end_md}**를 비교했습니다."
-)
-
-
-# =========================================================
-# 연도별 그래프
-# =========================================================
-
-st.markdown(
-    "### 📊 연도별 평균 최고기온"
-)
-
-st.caption(
-    "막대가 높을수록 해당 기간의 평균 최고기온이 높습니다."
-)
-
-
-chart_df = (
-    yearly
-    .sort_values("연도")
-    .set_index("연도")
-    [["평균최고기온"]]
-)
-
-st.bar_chart(
-    chart_df,
-    use_container_width=True
-)
-
-
-# =========================================================
-# TOP 10
-# =========================================================
-
-st.markdown(
-    "### 🔥 가장 더웠던 연도 TOP 10"
-)
-
-top10 = (
-    yearly
-    .sort_values(
-        "평균최고기온",
-        ascending=False
-    )
-    .head(10)
-    .copy()
-)
-
-top10_chart = (
-    top10
-    .set_index("연도")
-    [["평균최고기온"]]
-)
-
-st.bar_chart(
-    top10_chart,
-    use_container_width=True
-)
-
-
-# =========================================================
-# 순위표
-# =========================================================
-
-st.markdown(
-    "### 🏆 전체 연도 순위"
-)
-
-ranking = (
-    yearly
-    .sort_values(
-        "평균최고기온",
-        ascending=False
-    )
-    .reset_index(drop=True)
-)
-
-ranking.index = ranking.index + 1
-
-ranking = ranking[
-    [
-        "연도",
-        "평균최고기온",
-        "기간중최고기온",
-        "평균기온",
-        "평균최저기온",
-        "관측일수"
-    ]
-].copy()
-
-ranking.columns = [
-    "연도",
-    "평균 최고기온 (°C)",
-    "기간 중 최고기온 (°C)",
-    "평균기온 (°C)",
-    "평균 최저기온 (°C)",
-    "관측일수"
-]
-
-for column in [
-    "평균 최고기온 (°C)",
-    "기간 중 최고기온 (°C)",
-    "평균기온 (°C)",
-    "평균 최저기온 (°C)"
-]:
-
-    ranking[column] = ranking[column].round(1)
-
-
-st.dataframe(
-    ranking,
-    use_container_width=True,
-    height=450
-)
-
-
-# =========================================================
-# 분석 방법
-# =========================================================
-
-with st.expander(
-    "ℹ️ 어떻게 '가장 더운 해'를 정하나요?"
-):
-
-    st.write(
-        "선택한 날짜 범위의 **일별 최고기온 평균**을 "
-        "연도별로 계산합니다."
-    )
-
-    st.write(
-        "그 값이 가장 높은 연도를 "
-        "'가장 더웠던 해'로 선정합니다."
-    )
-
-    st.write(
-        f"예를 들어 {start_md} ~ {end_md}를 선택하면 "
-        "각 연도의 같은 날짜 범위를 비교합니다."
-    )
-
-    st.write(
-        "데이터가 너무 적은 연도는 공정한 비교를 위해 "
-        "자동으로 제외합니다."
-    )
-
-
-# =========================================================
-# 데이터 정보
-# =========================================================
-
-with st.expander(
-    "📁 데이터 정보"
-):
-
-    min_date = df["날짜"].min().strftime(
-        "%Y-%m-%d"
-    )
-
-    max_date = df["날짜"].max().strftime(
-        "%Y-%m-%d"
-    )
-
-    st.write(
-        f"데이터 출처: **{source}**"
-    )
-
-    st.write(
-        f"전체 기간: **{min_date} ~ {max_date}**"
-    )
-
-    st.write(
-        f"전체 데이터: **{len(df):,}건**"
-    )
+            <div class="stat-label">
